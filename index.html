@@ -7,9 +7,9 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 
-  <!-- 👇 ทีหลังพอแก้โค้ดใหม่ ให้เปลี่ยนเลข "v9" ตรงนี้เป็น v10, v11 ได้เลยครับ -->
+  <!-- 👇 ทีหลังพอแก้โค้ดใหม่ ให้เปลี่ยนเลข "v10" ตรงนี้เป็น v11, v12 ได้เลยครับ -->
   <script>
-    const VERSION = "v9";
+    const VERSION = "v10";
     const url = new URL(window.location.href);
     if (url.searchParams.get("v") !== VERSION) {
       url.searchParams.set("v", VERSION);
@@ -17,7 +17,7 @@
     }
   </script>
 
-  <title>I Love You — 3D WebGL (v9)</title>
+  <title>I Love You — 3D WebGL (v10)</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
@@ -75,10 +75,10 @@
     document.getElementById('versionLabel').textContent = `3D WebGL • ${VERSION}`;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x040108, 0.038);
+    scene.fog = new THREE.FogExp2(0x040108, 0.036);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 4.0, 9.2);
+    camera.position.set(0, 3.8, 9.0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -90,17 +90,16 @@
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 1.0;
-    controls.minDistance = 2.5;
+    controls.autoRotateSpeed = 0.9;
+    controls.minDistance = 2.2;
     controls.maxDistance = 18;
 
-    // 1. สร้าง Texture "ตัวหนังสือล้วนๆ" พื้นหลังโปร่งใส ไม่มีแผ่นทึบมาบังให้ดูเหมือนแปะ
+    // 1. สร้าง Texture "ตัวหนังสือล้วนๆ" โปร่งใส + เรืองแสง
     function createTextTexture(phrases, textColors, tintBg = null) {
       const c = document.createElement('canvas');
       c.width = 512;
       c.height = 512;
       const ctx = c.getContext('2d');
-
       ctx.clearRect(0, 0, c.width, c.height);
       if (tintBg) {
         ctx.fillStyle = tintBg;
@@ -111,16 +110,16 @@
       ctx.textBaseline = 'middle';
 
       let idx = 0;
-      const rows = 20;
+      const rows = 22;
       const stepY = c.height / rows;
       for (let r = 0; r < rows; r++) {
         const y = r * stepY + stepY / 2;
-        const offset = (r % 2) * 48;
-        ctx.font = `bold ${19 + (r % 3) * 2}px sans-serif`;
-        for (let x = -40; x < c.width + 60; x += 118) {
+        const offset = (r % 2) * 44;
+        ctx.font = `bold ${17 + (r % 3) * 2}px sans-serif`;
+        for (let x = -40; x < c.width + 60; x += 112) {
           const color = textColors[idx % textColors.length];
           ctx.shadowColor = color;
-          ctx.shadowBlur = 8;
+          ctx.shadowBlur = 7;
           ctx.fillStyle = color;
           ctx.fillText(phrases[idx % phrases.length], x + offset, y);
           idx++;
@@ -141,22 +140,21 @@
       "Rakastan sinua", "Kocham cię", "Szeretlek", "Seni seviyorum"
     ];
 
-    // พื้นโปร่งใสเกือบ 100% ทำให้เห็น "ตัวหนังสือ" เป็นหลัก ไม่ใช่แผ่นเรียบๆ
     const petalTex = createTextTexture(
       LOVE_PHRASES,
-      ['#ff99cc', '#ffd6eb', '#ff55a8', '#ffffff', '#ff80bf'],
-      'rgba(255, 60, 150, 0.05)'
+      ['#ff99cc', '#ffd6eb', '#ff4da6', '#ffffff', '#ff80bf'],
+      'rgba(255, 50, 140, 0.04)'
     );
 
     const stemTex = createTextTexture(
       LOVE_PHRASES,
-      ['#66ffaa', '#aaffcc', '#33dd88', '#d9ffea'],
-      'rgba(40, 200, 110, 0.07)'
+      ['#66ffaa', '#b3ffd6', '#2ecc71', '#e0ffef'],
+      'rgba(35, 190, 100, 0.06)'
     );
 
-    // 2. ฟังก์ชันปั้น "กลีบดอกไม้ 3 มิติ" แบบมีคลื่นพลิ้วธรรมชาติ (ไม่กลมเรียบเป็นเรขาคณิต)
-    function createOrganicPetal(length, width, arch, cup, ruffleAmp, seed) {
-      const segU = 26, segV = 16;
+    // 2. ฟังก์ชันปั้น "กลีบดอกไม้สมจริง" (ปลายแหลมเรียว + ม้วนพับออกด้านนอก + ขอบหยักไม่สมมาตร)
+    function createRealisticPetal(length, width, arch, cup, tipCurl, ruffleAmp, seed) {
+      const segU = 30, segV = 18;
       const geo = new THREE.PlaneGeometry(width, length, segV, segU);
       const pos = geo.attributes.position;
 
@@ -167,24 +165,62 @@
         const v = (y + length / 2) / length; // 0 = โคน, 1 = ปลาย
         const u = x / (width / 2);           // -1 = ซ้าย, 1 = ขวา
 
-        // รูปทรงกลีบดอกแบบอินทรีย์ (กว้างนุ่ม ไม่เป็นวงรีเป๊ะ)
-        const baseShape = Math.sin(Math.pow(v, 0.52) * Math.PI * 0.96);
-        const edgeNotch = 1 + 0.08 * Math.sin(u * 3.0 + seed) * v;
-        const shapeW = baseShape * edgeNotch;
-        x *= shapeW;
+        // ความกว้างแบบกลีบดอกไม้จริง: โคนเรียว -> ป่องช่วงกลาง -> ปลายเรียวแหลม (ไม่มนเป็นวงกลม)
+        const baseW = Math.sin(Math.pow(v, 0.65) * Math.PI);
+        const pointedTip = Math.pow(1 - v, 0.28);
+        const asym = 1 + 0.10 * Math.sin(v * 5.0 + seed) * Math.sign(u); // ซ้ายขวาไม่สมมาตร
+        const serrate = 1 + 0.06 * Math.sin(v * 18.0 + seed * 1.7) * Math.pow(Math.abs(u), 1.5); // ขอบหยักเล็กๆ
+        const shapeW = baseW * (0.45 + 0.55 * pointedTip) * asym * serrate;
 
-        // เพิ่มคลื่นพลิ้ว (Ruffle) ตรงขอบกลีบและปลายกลีบ
-        const edgeFactor = Math.pow(Math.abs(u), 1.4) * Math.pow(v, 0.8);
-        const ruffle = Math.sin(v * Math.PI * 3.5 + seed) * ruffleAmp * edgeFactor
-                     + Math.cos(u * Math.PI * 2.2 + seed) * ruffleAmp * 0.55 * Math.pow(v, 1.5);
+        x *= Math.max(0.02, shapeW);
 
-        // โค้งถ้วย (Cup) + โค้งงอออกด้านนอก (Arch) + คลื่นพลิ้ว (Ruffle)
-        const z = -Math.sin(v * Math.PI * 0.82) * arch
-                + (u * u) * cup * shapeW
-                + ruffle;
+        // ดึงขอบกลีบให้บิดและยับเป็นธรรมชาติด้วยคลื่นหลายความถี่
+        const edgeW = Math.pow(Math.abs(u), 1.35) * Math.pow(v, 0.7);
+        const crinkle = (Math.sin(v * 10.5 + u * 3.0 + seed) * 0.6
+                      +  Math.cos(v * 19.0 - u * 5.2 + seed * 2.1) * 0.4) * ruffleAmp * edgeW;
 
-        const ny = v * length - Math.pow(v, 2.6) * 0.25 * arch;
-        pos.setXYZ(i, x, ny, z);
+        // ม้วนปลายกลีบพับหงายออกด้านนอก (เหมือนกลีบกุหลาบจริง)
+        const curlBack = Math.pow(Math.max(0, v - 0.55) / 0.45, 2.2) * tipCurl;
+
+        // โค้งแอ่นเป็นรูปถ้วย (Cup) + ความโค้งรวม (Arch) + ม้วนปลาย (Curl) + ยับ (Crinkle)
+        const z = -Math.sin(v * Math.PI * 0.78) * arch
+                + (u * u) * cup * (1 - v * 0.4)
+                - curlBack
+                + crinkle;
+
+        // บิดแกนกลีบเล็กน้อยไม่ให้ตั้งตรงแข็งทื่อ
+        const twist = Math.sin(v * Math.PI + seed) * 0.12 * u * v;
+        const ny = v * length - curlBack * 0.35;
+
+        pos.setXYZ(i, x, ny, z + twist);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // 3. ฟังก์ชันปั้น "ใบไม้จริง" (ปลายแหลมเรียว + ขอบหยักฟันเลื่อยอ่อนๆ + งอโค้งพริ้ว)
+    function createRealisticLeaf(length, width, arch, seed) {
+      const segU = 22, segV = 12;
+      const geo = new THREE.PlaneGeometry(width, length, segV, segU);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+
+        const v = (y + length / 2) / length;
+        const u = x / (width / 2);
+
+        // ทรงใบไม้เรียวแหลม (โคนมน ปลายแหลมคม)
+        const wProf = Math.pow(Math.sin(v * Math.PI), 0.85) * (1 - Math.pow(v, 2.2) * 0.5);
+        const sawTooth = 1 + 0.08 * Math.sin(v * 26.0 + seed) * Math.pow(Math.abs(u), 1.4);
+        x *= wProf * sawTooth;
+
+        // เส้นกลางใบพับเป็นร่องตัว V เล็กน้อย (สมจริงมาก)
+        const fold = Math.abs(u) * 0.16 * wProf;
+        const curve = -Math.pow(v, 1.8) * arch;
+
+        pos.setXYZ(i, x, v * length, curve + fold);
       }
       geo.computeVertexNormals();
       return geo;
@@ -204,22 +240,21 @@
 
     const petalObjects = [];
 
-    // 4 ชั้น รวม 22 กลีบซ้อนกันหนาแน่น แต่ละกลีบพลิ้วไม่ซ้ำกัน
+    // 4 ชั้น รวม 21 กลีบที่ม้วนปลายและหยักไม่ซ้ำกัน
     const LAYERS = [
-      { count: 5, len: 2.0, wid: 1.4, arch: 0.30, cup: 0.48, ruffle: 0.14, openAngle: 0.48, offset: 0.0 },
-      { count: 5, len: 2.7, wid: 1.9, arch: 0.45, cup: 0.50, ruffle: 0.22, openAngle: 0.80, offset: 0.55 },
-      { count: 6, len: 3.3, wid: 2.3, arch: 0.65, cup: 0.44, ruffle: 0.30, openAngle: 1.12, offset: 0.25 },
-      { count: 6, len: 3.8, wid: 2.5, arch: 0.85, cup: 0.38, ruffle: 0.36, openAngle: 1.40, offset: 0.78 }
+      { count: 5, len: 2.1, wid: 1.45, arch: 0.25, cup: 0.55, curl: 0.35, ruffle: 0.20, open: 0.44, off: 0.0 },
+      { count: 5, len: 2.8, wid: 1.95, arch: 0.40, cup: 0.52, curl: 0.55, ruffle: 0.28, open: 0.78, off: 0.58 },
+      { count: 5, len: 3.4, wid: 2.35, arch: 0.58, cup: 0.45, curl: 0.78, ruffle: 0.36, open: 1.12, off: 0.26 },
+      { count: 6, len: 3.9, wid: 2.60, arch: 0.75, cup: 0.38, curl: 0.98, ruffle: 0.42, open: 1.42, off: 0.74 }
     ];
 
     LAYERS.forEach((layer, li) => {
       for (let i = 0; i < layer.count; i++) {
-        // สร้างกลีบแยกทีละกลีบเพื่อให้คลื่นพลิ้วไม่เหมือนกัน (ไม่เป็นเรขาคณิตแข็งๆ)
-        const seed = li * 7.3 + i * 2.1;
-        const geo = createOrganicPetal(layer.len, layer.wid, layer.arch, layer.cup, layer.ruffle, seed);
+        const seed = li * 9.7 + i * 3.3;
+        const geo = createRealisticPetal(layer.len, layer.wid, layer.arch, layer.cup, layer.curl, layer.ruffle, seed);
 
         const pivot = new THREE.Group();
-        pivot.rotation.y = (Math.PI * 2 / layer.count) * i + layer.offset + (Math.random() - 0.5) * 0.12;
+        pivot.rotation.y = (Math.PI * 2 / layer.count) * i + layer.off + (Math.random() - 0.5) * 0.16;
 
         const mesh = new THREE.Mesh(geo, petalMat);
         mesh.rotation.x = 0.14;
@@ -228,40 +263,40 @@
 
         petalObjects.push({
           mesh,
-          targetAngle: layer.openAngle + (Math.random() - 0.5) * 0.08,
-          startAngle: 0.10 + Math.random() * 0.06
+          targetAngle: layer.open + (Math.random() - 0.5) * 0.10,
+          startAngle: 0.10 + Math.random() * 0.05
         });
       }
     });
 
-    // 3. เกสรตรงกลางดอก (ละอองแสงสีเหลืองทอง)
-    const corePos = new Float32Array(120 * 3);
-    for (let i = 0; i < 120; i++) {
+    // 4. เกสรตรงกลางดอก (ละอองแสงสีเหลืองทอง)
+    const corePos = new Float32Array(140 * 3);
+    for (let i = 0; i < 140; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = Math.random() * 0.55;
+      const r = Math.random() * 0.58;
       corePos[i * 3]     = Math.cos(a) * r;
-      corePos[i * 3 + 1] = 0.25 + Math.random() * 0.55;
+      corePos[i * 3 + 1] = 0.25 + Math.random() * 0.6;
       corePos[i * 3 + 2] = Math.sin(a) * r;
     }
     const coreGeo = new THREE.BufferGeometry();
     coreGeo.setAttribute('position', new THREE.BufferAttribute(corePos, 3));
     const coreMat = new THREE.PointsMaterial({
       color: 0xffe077,
-      size: 0.12,
+      size: 0.11,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending
     });
     flowerGroup.add(new THREE.Points(coreGeo, coreMat));
 
-    // 4. ก้านดอกไม้ 3 มิติ (โค้งเป็นธรรมชาติ + ห่อตัวหนังสือสีเขียว)
+    // 5. ก้านดอกไม้ 3 มิติ
     const stemCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.1, 0),
       new THREE.Vector3(0.28, -1.7, 0.12),
-      new THREE.Vector3(-0.15, -3.7, -0.15),
+      new THREE.Vector3(-0.16, -3.7, -0.15),
       new THREE.Vector3(0.08, -5.8, 0)
     ]);
-    const stemGeo = new THREE.TubeGeometry(stemCurve, 32, 0.12, 12, false);
+    const stemGeo = new THREE.TubeGeometry(stemCurve, 32, 0.11, 12, false);
     const stemMat = new THREE.MeshBasicMaterial({
       map: stemTex,
       side: THREE.DoubleSide,
@@ -272,22 +307,22 @@
     });
     flowerGroup.add(new THREE.Mesh(stemGeo, stemMat));
 
-    // 5. ใบไม้ 3 ใบโค้งพริ้ว แยกซ้าย-ขวาชัดเจน
+    // 6. ใบไม้ 3 ใบทรงเรียวแหลมมีหยักขอบใบ
     const leafSpecs = [
-      { pos: [0.22, -2.0, 0.08], rot: [0.35, -0.4, 1.15],  len: 2.3, wid: 1.05, ruffle: 0.18, seed: 1.2 },
-      { pos: [-0.08, -3.1, -0.05], rot: [0.25, 0.5, -1.18], len: 2.5, wid: 1.15, ruffle: 0.22, seed: 3.7 },
-      { pos: [0.02, -4.3, -0.08], rot: [0.4, -0.8, 1.05],  len: 1.9, wid: 0.90, ruffle: 0.15, seed: 5.4 }
+      { pos: [0.22, -1.9, 0.08],  rot: [0.35, -0.4, 1.15],  len: 2.3, wid: 0.95, arch: 0.65, seed: 1.5 },
+      { pos: [-0.08, -3.0, -0.05], rot: [0.25, 0.5, -1.18], len: 2.5, wid: 1.05, arch: 0.72, seed: 3.9 },
+      { pos: [0.02, -4.2, -0.08], rot: [0.4, -0.8, 1.05],   len: 2.0, wid: 0.85, arch: 0.58, seed: 6.2 }
     ];
     leafSpecs.forEach(lf => {
-      const geo = createOrganicPetal(lf.len, lf.wid, 0.48, 0.22, lf.ruffle, lf.seed);
+      const geo = createRealisticLeaf(lf.len, lf.wid, lf.arch, lf.seed);
       const mesh = new THREE.Mesh(geo, stemMat);
       mesh.position.set(...lf.pos);
       mesh.rotation.set(...lf.rot);
       flowerGroup.add(mesh);
     });
 
-    // 6. ละอองดาวรอบๆ
-    const starCount = 360;
+    // 7. ละอองดาวรอบๆ
+    const starCount = 380;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       starPos[i * 3]     = (Math.random() - 0.5) * 20;
@@ -319,8 +354,7 @@
         p.mesh.rotation.x = p.startAngle + (p.targetAngle - p.startAngle) * ease;
       });
 
-      // เลื่อนตัวหนังสือบนกลีบและก้านเบาๆ ให้ดูมีชีวิต
-      petalTex.offset.y = -t * 0.025;
+      petalTex.offset.y = -t * 0.024;
       stemTex.offset.x = t * 0.02;
 
       controls.update();
