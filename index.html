@@ -2,43 +2,48 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>I Love You — 3D Flower</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- บังคับไม่ให้เบราว์เซอร์จำของเก่า -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>I Love You — 3D Bloom</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      background: #050307;
+      background: radial-gradient(circle at center, #140816 0%, #050208 70%, #000000 100%);
       overflow: hidden;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      touch-action: none;
     }
-    canvas {
-      display: block;
-    }
+    canvas { display: block; }
     .hud {
       position: fixed;
-      top: 18px;
-      left: 20px;
-      color: rgba(255, 255, 255, 0.85);
+      top: 20px;
+      left: 22px;
+      color: rgba(255, 255, 255, 0.9);
       pointer-events: none;
       user-select: none;
+      text-shadow: 0 0 12px rgba(255, 110, 180, 0.5);
     }
     .hud .count {
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
       letter-spacing: 0.5px;
     }
     .hud .sub {
       font-size: 12px;
-      color: rgba(255, 190, 220, 0.7);
+      color: rgba(255, 185, 220, 0.8);
       margin-top: 2px;
     }
     .hint {
       position: fixed;
-      bottom: 16px;
+      bottom: 18px;
       width: 100%;
       text-align: center;
-      color: rgba(255, 255, 255, 0.38);
+      color: rgba(255, 210, 235, 0.45);
       font-size: 12px;
+      letter-spacing: 0.5px;
       pointer-events: none;
     }
   </style>
@@ -48,7 +53,7 @@
     <div class="count" id="counter">0</div>
     <div class="sub" id="langCount">languages</div>
   </div>
-  <div class="hint">แตะหรือลากเพื่อหมุนดูรอบๆ</div>
+  <div class="hint">แตะและลากเพื่อหมุนดู 360°</div>
   <canvas id="canvas"></canvas>
 
   <script>
@@ -57,15 +62,20 @@
     const counterEl = document.getElementById('counter');
     const langCountEl = document.getElementById('langCount');
 
-    let w, h;
+    let w, h, dpr;
     function resize() {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener('resize', resize);
     resize();
 
-    // รวมคำว่า "ฉันรักคุณ" หลากหลายภาษา
     const PHRASES = [
       "I love you", "ฉันรักคุณ", "Je t'aime", "Te amo", "Ich liebe dich",
       "Ti amo", "Eu te amo", "愛してる", "사랑해", "我爱你",
@@ -73,141 +83,164 @@
       "Jag älskar dig", "Jeg elsker dig", "Rakastan sinua", "Kocham cię",
       "Miluji tě", "Szeretlek", "Te iubesc", "Seni seviyorum", "Σ' αγαπώ",
       "Anh yêu em", "Em yêu anh", "Aku cinta kamu", "Mahal kita", "Saya cinta kamu",
-      "Is breá liom thú", "Tha gaol agam ort", "T'aimi", "A hura m",
-      "Volim te", "Ljubim te", "Мин сине яратам", "Men seni sevaman",
-      "Мен сени сүйөм", "Es tevi mīlu", "Aš tave myliu", "Ma armastan sind",
-      "Ég elska tig", "Eg elski teg", "Te dua", "Obicham te", "Ti vogghiu beni",
-      "T'estimo", "Maite zaitut", "Ek is lief vir jou", "Ngiyakuthanda",
-      "Ndinokuda", "Nakupenda", "دوستت دارم", "زه تا سره مینه لرم",
-      "मैं तुमसे प्यार करती हूँ", "মই তোমাক ভাল পাওঁ", "আমি তোমায় ভালোবাসি",
-      "હું તને પ્રેમ કરું છું", "நான் உன்னை காதலிக்கிறேன்", "నేను నిన్ను ప్రేమిస్తున్నాను",
-      "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "म तिमीलाई माया गर्छु"
+      "Is breá liom thú", "Tha gaol agam ort", "Volim te", "Ljubim te",
+      "Es tevi mīlu", "Aš tave myliu", "Ma armastan sind", "Ég elska tig",
+      "Te dua", "Obicham te", "T'estimo", "Maite zaitut", "Ek is lief vir jou",
+      "Ngiyakuthanda", "Ndinokuda", "Nakupenda", "دوستت دارم", "মই তোমাক ভাল পাওঁ",
+      "আমি তোমায় ভালোবাসি", "હું તને પ્રેમ કરું છું", "நான் உன்னை காதலிக்கிறேன்",
+      "నేను నిన్ను ప్రేమిస్తున్నాను", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു",
+      "म तिमीलाई माया गर्छु", "Aloha wau iā ʻoe", "Te aroha ahau ki a koe",
+      "Kei te aroha ahau ki a koe", "Aroha nui", "Ti voglio bene", "Jeg elsker deg",
+      "Ég elska þig", "Te amo mucho", "Je t'adore", "Ich hab dich lieb"
     ];
-
     langCountEl.textContent = `${PHRASES.length} languages`;
 
     const particles = [];
 
-    // 1. สร้างจุดข้อความสำหรับ "กลีบดอกไม้" (หลายชั้น ซ้อนกันเหมือนดอกกุหลาบ/โบตั๋น)
-    const LAYERS = 11;
+    // 1. เกสรตรงกลางดอก (สีทอง-ชมพูอ่อนสว่าง)
+    for (let i = 0; i < 160; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 28;
+      const y = -55 + (Math.random() - 0.5) * 24 - (1 - rad / 28) * 14;
+      particles.push({
+        type: 'core',
+        text: PHRASES[i % PHRASES.length],
+        sx: (Math.random() - 0.5) * 900,
+        sy: (Math.random() - 0.5) * 600,
+        sz: (Math.random() - 0.5) * 700,
+        bx: Math.cos(ang) * rad * 0.45,
+        by: y - 45,
+        bz: Math.sin(ang) * rad * 0.45,
+        tx: Math.cos(ang) * rad,
+        ty: y,
+        tz: Math.sin(ang) * rad,
+        color: `rgb(255, ${215 + Math.floor(Math.random() * 40)}, ${135 + Math.floor(Math.random() * 60)})`,
+        size: 7.5 + Math.random() * 2,
+        alpha: 0.78 + Math.random() * 0.22,
+        delay: Math.random() * 0.18
+      });
+    }
+
+    // 2. กลีบดอกไม้ 13 ชั้น (จัดเรียงให้พุ่มหนาและโค้งพลิ้วเหมือนดอกไม้จริง)
+    const LAYERS = 13;
     for (let l = 0; l < LAYERS; l++) {
-      const layerFrac = l / (LAYERS - 1); // 0 = ชั้นในสุด, 1 = ชั้นนอกสุด
-      const petalsInLayer = 5 + Math.floor(layerFrac * 5);
-      const countInLayer = Math.floor(140 + layerFrac * 180);
+      const lf = l / (LAYERS - 1);
+      const petals = 5 + Math.floor(lf * 6);
+      const count = Math.floor(130 + lf * 200);
 
-      for (let i = 0; i < countInLayer; i++) {
-        const angle = (i / countInLayer) * Math.PI * 2 + l * 0.55 + (Math.random() - 0.5) * 0.08;
-        const u = Math.random(); // 0 = โคนกลีบ, 1 = ปลายกลีบ
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + l * 0.618 + (Math.random() - 0.5) * 0.09;
+        const u = Math.pow(Math.random(), 0.75); // เน้นจุดหนาแน่นช่วงปลายกลีบ
 
-        // ความพลิ้วของขอบกลีบ
-        const wave = Math.sin(angle * petalsInLayer + l * 1.1);
-        const ruffle = Math.sin(angle * petalsInLayer * 2.5) * 0.14 * u;
+        const wave = Math.sin(angle * petals + l * 1.15);
+        const ruffle = Math.sin(angle * petals * 2.2) * 0.15 * u;
 
-        // ตำแหน่งตอนเป็นดอกตูม (Bud)
-        const budR = 14 + layerFrac * 52 + u * 28 + wave * 8 * u;
-        const budY = -125 + u * 115 + (1 - layerFrac) * 28 - Math.abs(wave) * 10 * u;
+        // ทรงดอกตูม (Bud)
+        const budR = 14 + lf * 50 + u * 26 + wave * 7 * u;
+        const budY = -128 + u * 112 + (1 - lf) * 26 - Math.abs(wave) * 10 * u;
 
-        // ตำแหน่งตอนบานเต็มที่ (Bloom)
-        const bloomR = 20 + layerFrac * 145 + u * (45 + layerFrac * 70) + (wave * 18 + ruffle * 35) * (0.4 + layerFrac * 0.6);
-        const bloomY = -20 - (1 - layerFrac) * 55 + Math.pow(u, 1.5) * (55 + layerFrac * 55) + layerFrac * 35 + wave * 12;
+        // ทรงบานเต็มที่ (Bloom)
+        const bloomR = 22 + lf * 155 + u * (42 + lf * 72) + (wave * 20 + ruffle * 38) * (0.35 + lf * 0.65);
+        const bloomY = -28 - (1 - lf) * 52 + Math.pow(u, 1.45) * (58 + lf * 58) + lf * 36 + wave * 13;
 
-        // สีชมพูไล่เฉด (โคนเข้ม, ปลายสว่างอมขาว)
-        const brightness = 0.55 + 0.45 * u;
-        const r = Math.floor(215 + 40 * u);
-        const g = Math.floor((60 + 95 * Math.pow(u, 1.6) + layerFrac * 25) * brightness);
-        const b = Math.floor((110 + 95 * Math.pow(u, 1.4) + layerFrac * 20) * brightness);
+        // เฉดสีชมพูเข้มด้านใน -> ชมพูพาสเทล/ขาวอมชมพูตรงขอบกลีบ
+        const isTip = u > 0.82;
+        const r = 255;
+        const g = Math.floor(isTip ? 185 + 60 * (u - 0.82) / 0.18 : 55 + 115 * Math.pow(u, 1.4) + lf * 22);
+        const b = Math.floor(isTip ? 215 + 40 * (u - 0.82) / 0.18 : 115 + 95 * Math.pow(u, 1.3) + lf * 18);
 
         particles.push({
           type: 'petal',
-          text: PHRASES[(i + l * 13) % PHRASES.length],
-          // ตำแหน่งกระจายเริ่มต้น (Scatter)
-          sx: (Math.random() - 0.5) * 1100,
-          sy: (Math.random() - 0.5) * 650,
-          sz: (Math.random() - 0.5) * 700,
-          // ตำแหน่งตอนตูม
+          text: PHRASES[(i + l * 17) % PHRASES.length],
+          sx: (Math.random() - 0.5) * 1200,
+          sy: (Math.random() - 0.5) * 700,
+          sz: (Math.random() - 0.5) * 800,
           bx: Math.cos(angle) * budR,
           by: budY,
           bz: Math.sin(angle) * budR,
-          // ตำแหน่งตอนบาน
           tx: Math.cos(angle) * bloomR,
           ty: bloomY,
           tz: Math.sin(angle) * bloomR,
           color: `rgb(${r},${g},${b})`,
-          size: 7.5 + layerFrac * 2.5 + u * 1.5,
-          alpha: 0.42 + u * 0.48,
-          delay: Math.random() * 0.25
+          size: 7.2 + lf * 2.6 + u * 1.8,
+          alpha: 0.36 + u * 0.58,
+          delay: Math.random() * 0.28
         });
       }
     }
 
-    // 2. สร้างจุดข้อความสำหรับ "ก้านดอก" (สีเขียว)
-    for (let i = 0; i < 240; i++) {
-      const s = i / 240;
-      const y = 30 + s * 280;
-      const bend = Math.sin(s * Math.PI * 0.85) * 16;
+    // 3. ก้านดอกไม้สีเขียว
+    for (let i = 0; i < 260; i++) {
+      const s = i / 260;
+      const y = 32 + s * 290;
+      const bend = Math.sin(s * Math.PI * 0.85) * 18;
       const ang = Math.random() * Math.PI * 2;
-      const rad = 6 + Math.random() * 10;
-
+      const rad = 5 + Math.random() * 11;
       const x = bend + Math.cos(ang) * rad;
       const z = Math.sin(ang) * rad;
 
-      const g = Math.floor(175 + Math.random() * 75);
       particles.push({
         type: 'stem',
         text: PHRASES[i % PHRASES.length],
         sx: (Math.random() - 0.5) * 900,
-        sy: y + (Math.random() - 0.5) * 200,
+        sy: y + (Math.random() - 0.5) * 180,
         sz: (Math.random() - 0.5) * 600,
         bx: x, by: y, bz: z,
         tx: x, ty: y, tz: z,
-        color: `rgb(75,${g},115)`,
+        color: `rgb(70, ${175 + Math.floor(Math.random() * 75)}, 115)`,
         size: 7.5,
-        alpha: 0.55 + Math.random() * 0.35,
-        delay: Math.random() * 0.2
+        alpha: 0.52 + Math.random() * 0.36,
+        delay: Math.random() * 0.22
       });
     }
 
-    // 3. สร้างจุดข้อความสำหรับ "ใบไม้" 2 ใบ (สีเขียว)
+    // 4. ใบไม้ 2 ใบโค้งพริ้ว
     [
-      { side: -1, baseY: 135, len: 135 },
-      { side: 1,  baseY: 175, len: 120 }
+      { side: -1, baseY: 138, len: 145 },
+      { side: 1,  baseY: 180, len: 130 }
     ].forEach((leaf, li) => {
-      for (let i = 0; i < 140; i++) {
+      for (let i = 0; i < 160; i++) {
         const u = Math.random();
         const v = (Math.random() - 0.5) * 2;
-        const width = Math.sin(u * Math.PI) * 32;
+        const width = Math.sin(u * Math.PI) * 34;
         const x = leaf.side * (12 + u * leaf.len);
-        const y = leaf.baseY - Math.sin(u * Math.PI * 0.7) * 42 + u * u * 26 + v * width * 0.6;
-        const z = v * width * 0.45 + Math.sin(u * Math.PI) * 18;
+        const y = leaf.baseY - Math.sin(u * Math.PI * 0.72) * 44 + u * u * 28 + v * width * 0.58;
+        const z = v * width * 0.48 + Math.sin(u * Math.PI) * 18;
 
-        const g = Math.floor(160 + 85 * (1 - Math.abs(v)));
         particles.push({
           type: 'leaf',
-          text: PHRASES[(i + li * 27) % PHRASES.length],
+          text: PHRASES[(i + li * 31) % PHRASES.length],
           sx: (Math.random() - 0.5) * 950,
           sy: y + (Math.random() - 0.5) * 220,
           sz: (Math.random() - 0.5) * 600,
           bx: x, by: y, bz: z,
           tx: x, ty: y, tz: z,
-          color: `rgb(65,${g},105)`,
-          size: 7.5,
+          color: `rgb(60, ${165 + Math.floor(85 * (1 - Math.abs(v)))}, 105)`,
+          size: 7.4,
           alpha: 0.45 + Math.random() * 0.4,
           delay: Math.random() * 0.25
         });
       }
     });
 
-    // รองรับการลากเมาส์/นิ้วเพื่อหมุนดอกไม้
-    let rotY = 0;
-    let rotX = 0.22;
-    let isDragging = false;
-    let lastX = 0, lastY = 0;
+    // ละอองแสงระยิบระยับพื้นหลัง
+    const stars = Array.from({ length: 70 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.8 + 0.5,
+      sp: Math.random() * 1.5 + 0.5,
+      ph: Math.random() * Math.PI * 2
+    }));
+
+    // ควบคุมการหมุนและซูม
+    let rotY = 0, rotX = 0.26, zoom = 1;
+    let isDragging = false, lastX = 0, lastY = 0;
 
     function startDrag(x, y) { isDragging = true; lastX = x; lastY = y; }
     function moveDrag(x, y) {
       if (!isDragging) return;
       rotY += (x - lastX) * 0.008;
-      rotX = Math.max(-0.5, Math.min(1.05, rotX + (y - lastY) * 0.006));
+      rotX = Math.max(-0.55, Math.min(1.15, rotX + (y - lastY) * 0.006));
       lastX = x; lastY = y;
     }
     function endDrag() { isDragging = false; }
@@ -215,6 +248,10 @@
     canvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
     window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
     window.addEventListener('mouseup', endDrag);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      zoom = Math.max(0.6, Math.min(1.8, zoom - e.deltaY * 0.001));
+    }, { passive: false });
 
     canvas.addEventListener('touchstart', e => startDrag(e.touches[0].clientX, e.touches[0].clientY));
     window.addEventListener('touchmove', e => moveDrag(e.touches[0].clientX, e.touches[0].clientY));
@@ -223,35 +260,35 @@
     function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
     function easeInOutQuad(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
 
-    let startTime = performance.now();
+    const startTime = performance.now();
 
     function render(now) {
-      const elapsed = (now - startTime) / 1000; // วินาที
-
-      // จังหวะแอนิเมชัน:
-      // 0 - 3.5 วิ: ข้อความพุ่งรวมตัวเป็นดอกตูม (converge)
-      // 3.5 - 9.0 วิ: ดอกค่อยๆ ผลิบานออก (bloom)
-      // 9.0+ วิ: บานเต็มที่และหมุนช้าๆ
-      const convergeRaw = Math.min(1, elapsed / 3.5);
-      const bloomRaw = Math.max(0, Math.min(1, (elapsed - 3.5) / 5.5));
+      const elapsed = (now - startTime) / 1000;
+      const convergeRaw = Math.min(1, elapsed / 3.4);
+      const bloomRaw = Math.max(0, Math.min(1, (elapsed - 3.4) / 5.2));
       const bloom = easeInOutQuad(bloomRaw);
 
-      if (!isDragging) {
-        rotY += 0.0045;
-      }
+      if (!isDragging) rotY += 0.0042;
 
-      // อัปเดตตัวเลขคำมุมซ้ายบน
-      const shownCount = Math.floor(easeOutCubic(convergeRaw) * particles.length);
-      counterEl.textContent = shownCount.toLocaleString();
+      counterEl.textContent = Math.floor(easeOutCubic(convergeRaw) * particles.length).toLocaleString();
 
       // ล้างพื้นหลัง
-      ctx.fillStyle = '#050307';
-      ctx.fillRect(0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
+
+      // วาดละอองดาวระยิบระยับ
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const a = 0.2 + 0.65 * Math.pow(Math.sin(elapsed * s.sp + s.ph) * 0.5 + 0.5, 2);
+        ctx.fillStyle = `rgba(255, 200, 235, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       const cx = w / 2;
       const cy = h / 2 - 20;
-      const scale = Math.min(w, h) / 580;
-      const fov = 680;
+      const scale = (Math.min(w, h) / 560) * zoom;
+      const fov = 700;
 
       const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
       const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
@@ -263,7 +300,6 @@
         const p = particles[i];
         const c = easeOutCubic(Math.max(0, Math.min(1, (convergeRaw - p.delay) / (1 - p.delay))));
 
-        // ผสมตำแหน่ง: Scatter -> Bud -> Bloom
         const targetX = p.bx + (p.tx - p.bx) * bloom;
         const targetY = p.by + (p.ty - p.by) * bloom;
         const targetZ = p.bz + (p.tz - p.bz) * bloom;
@@ -272,26 +308,21 @@
         const y0 = p.sy + (targetY - p.sy) * c;
         const z0 = p.sz + (targetZ - p.sz) * c;
 
-        // หมุนแกน Y
         const x1 = x0 * cosY - z0 * sinY;
         const z1 = x0 * sinY + z0 * cosY;
-
-        // หมุนแกน X
         const y2 = y0 * cosX - z1 * sinX;
         const z2 = y0 * sinX + z1 * cosX;
 
-        const depth = fov / (fov + z2 + 240);
+        const depth = fov / (fov + z2 + 250);
         if (depth <= 0.1) continue;
 
         const sx = cx + x1 * depth * scale;
         const sy = cy + y2 * depth * scale;
-        const fontSize = p.size * depth * scale;
+        if (sx < -90 || sx > w + 90 || sy < -30 || sy > h + 30) continue;
 
-        if (sx < -80 || sx > w + 80 || sy < -30 || sy > h + 30) continue;
-
-        ctx.globalAlpha = Math.max(0.08, Math.min(1, p.alpha * depth * 1.15));
+        ctx.globalAlpha = Math.max(0.08, Math.min(1, p.alpha * depth * 1.18));
         ctx.fillStyle = p.color;
-        ctx.font = `${fontSize.toFixed(1)}px sans-serif`;
+        ctx.font = `${(p.size * depth * scale).toFixed(1)}px sans-serif`;
         ctx.fillText(p.text, sx, sy);
       }
 
