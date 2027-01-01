@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glowing Lily</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #05050a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let t = 0;
+    function draw() {
+      ctx.fillStyle = 'rgba(5, 5, 10, 0.25)';
+      ctx.fillRect(0, 0, width, height);
+      const cx = width / 2;
+      const cy = height / 2 - 20;
+      const scale = Math.min(width, height) / 680;
+      const sway = Math.sin(t * 1.2) * 18;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // ก้านดอก
+      for (let i = 0; i < 80; i++) {
+        const s = i / 80;
+        const x = cx + (Math.sin(s * Math.PI * 0.8) * 18 + sway * (1 - s)) * scale;
+        const y = cy + (s * 280 + 20) * scale;
+        ctx.fillStyle = `rgba(60, ${200 + 50 * (1 - s)}, ${90 + 40 * (1 - s)}, 0.7)`;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // ใบไม้
+      [[-1, 0.45], [1, 0.65]].forEach(([side, startS]) => {
+        const bx = Math.sin(startS * Math.PI * 0.8) * 18 + sway * (1 - startS);
+        const by = startS * 280 + 20;
+        for (let u = 0; u <= 1; u += 0.04) {
+          for (let v = -1; v <= 1; v += 0.25) {
+            const leafW = Math.sin(u * Math.PI) * 22;
+            const lx = bx + side * (u * 130) + sway * 0.3 * u;
+            const ly = by - Math.sin(u * Math.PI * 0.7) * 55 + u * u * 30 + v * leafW;
+            ctx.fillStyle = `rgba(40, ${170 + 80 * (1 - Math.abs(v))}, ${70 + 60 * (1 - u)}, 0.45)`;
+            ctx.fillRect(cx + lx * scale, cy + ly * scale, 2 * scale, 2 * scale);
+          }
+        }
+      });
+
+      // กลีบดอกลิลลี่ 6 กลีบ
+      for (let p = 0; p < 6; p++) {
+        const isInner = p % 2 === 0;
+        const baseAngle = (Math.PI * 2 / 6) * p + t * 0.25;
+        const ca = Math.cos(baseAngle), sa = Math.sin(baseAngle);
+        const length = isInner ? 165 : 185;
+        for (let u = 0; u <= 1; u += 0.03) {
+          const widthProfile = Math.sin(u * Math.PI) * (1 - 0.25 * u);
+          const r = u * length;
+          const curveZ = Math.pow(u, 1.7) * 75 - Math.sin(u * Math.PI) * (isInner ? 20 : 8);
+          const ripple = 0.08 * Math.sin(u * 12 - t * 2.5);
+          for (let v = -1; v <= 1; v += 0.14) {
+            const angleSpread = 0.42 * widthProfile;
+            const xl = r * Math.cos(v * angleSpread);
+            const yl = r * Math.sin(v * angleSpread);
+            const zl = curveZ + 16 * v * v * widthProfile + ripple * 24 * (1 - Math.abs(v));
+            const x = xl * ca - yl * sa + sway;
+            const y = (xl * sa + yl * ca) * 0.85 - 45;
+            const depth = 600 / (600 + zl + 200);
+            const rCol = 230 + Math.floor(25 * (1 - Math.abs(v)));
+            const gCol = Math.floor(55 + 180 * Math.pow(1 - u, 2.2) + 40 * Math.pow(1 - Math.abs(v), 3));
+            const bCol = Math.floor(190 + 65 * (1 - u));
+            ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${0.55 * depth})`;
+            ctx.beginPath();
+            ctx.arc(cx + x * depth * 1.2 * scale, cy + y * depth * 1.2 * scale, (1.8 + (1 - u)) * scale, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // เกสร
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 / 6) * i + t * 0.25 + 0.25;
+        for (let u = 0; u <= 1; u += 0.06) {
+          const r = u * 80;
+          ctx.fillStyle = `rgba(255, ${220 * (1 - 0.3 * u)}, 70, 0.8)`;
+          ctx.beginPath();
+          ctx.arc(
+            cx + (Math.cos(ang) * r + sway) * scale,
+            cy + (Math.sin(ang) * r * 0.85 - Math.pow(u, 1.5) * 35 - 45) * scale,
+            (u > 0.9 ? 4 : 1.5) * scale, 0, Math.PI * 2
+          );
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+      t += 0.025;
+      requestAnimationFrame(draw);
+    }
+    draw();
+  </script>
+</body>
+</html>
